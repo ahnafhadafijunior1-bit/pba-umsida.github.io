@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kamus Digital Arab-Indonesia | PBA FPSI UMSIDA</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Amiri (untuk teks Arab yang indah dan jelas) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        arabic: ['Amiri', 'serif'],
+                    },
+                    colors: {
+                        umsida: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#1d4ed8',
+                            600: '#1e40af',
+                            700: '#1e3a8a',
+                            800: '#172554',
+                            gold: '#f59e0b'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi font Arab agar harakat terbaca nyaman */
+        .font-arabic {
+            font-family: 'Amiri', serif;
+            line-height: 2;
+        }
+        /* Animasi lembut saat muncul */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="bg-umsida-700 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 text-center sm:text-left">
+                <div class="w-11 h-11 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-2xl font-arabic font-bold text-amber-400 shadow-inner">
+                    ع
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">
+                        Kamus Digital Arab ↔ Indonesia
+                    </h1>
+                    <p class="text-xs text-blue-200">
+                        Prodi Pendidikan Bahasa Arab • FPSI • Universitas Muhammadiyah Sidoarjo
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+                <button onclick="openModal('panduanModal')" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 transition font-medium">
+                    📖 Petunjuk
+                </button>
+                <button onclick="openModal('tambahModal')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold transition shadow-sm">
+                    + Tambah Kata
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero & Search Section -->
+    <section class="bg-gradient-to-b from-umsida-700 to-umsida-600 text-white pb-12 pt-6 px-4 rounded-b-3xl shadow-lg">
+        <div class="max-w-3xl mx-auto text-center">
+            <h2 class="text-2xl sm:text-3xl font-bold mb-2 font-arabic tracking-wide">مُعْجَمُ اللُّغَةِ الْعَرَبِيَّةِ</h2>
+            <p class="text-sm sm:text-base text-blue-100 mb-6">
+                Cari kosakata Arab ke Indonesia atau Indonesia ke Arab. Mendukung pencarian <strong>tanpa harakat</strong>.
+            </p>
+
+            <!-- Toggle Arah Kamus -->
+            <div class="inline-flex bg-umsida-800/60 p-1 rounded-xl mb-5 border border-white/10">
+                <button id="modeAll" onclick="setMode('all')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition bg-white text-umsida-800 shadow">
+                    Semua Arah
+                </button>
+                <button id="modeArId" onclick="setMode('ar-id')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition text-blue-100 hover:text-white">
+                    Arab → Indonesia
+                </button>
+                <button id="modeIdAr" onclick="setMode('id-ar')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition text-blue-100 hover:text-white">
+                    Indonesia → Arab
+                </button>
+            </div>
+
+            <!-- Kolom Pencarian -->
+            <div class="relative max-w-2xl mx-auto">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Ketik kata Arab (mis: كتب / مدرسة) atau Indonesia (mis: sekolah)..." 
+                    class="w-full pl-12 pr-12 py-4 rounded-2xl text-slate-800 bg-white shadow-xl focus:outline-none focus:ring-4 focus:ring-amber-400/50 text-base sm:text-lg transition"
+                    oninput="filterDictionary()"
+                >
+                <svg class="w-6 h-6 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                <button id="clearBtn" onclick="clearSearch()" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 rounded-full">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Filter Kelas Kata -->
+            <div class="flex flex-wrap justify-center gap-2 mt-5 text-xs">
+                <button onclick="setCategory('semua')" class="cat-btn px-3 py-1.5 rounded-full bg-amber-400 text-slate-900 font-semibold transition" data-cat="semua">Semua Kelas</button>
+                <button onclick="setCategory('Isim')" class="cat-btn px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition" data-cat="Isim">Isim (اسم)</button>
+                <button onclick="setCategory('Fi\'il')" class="cat-btn px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition" data-cat="Fi'il">Fi'il (فعل)</button>
+                <button onclick="setCategory('Sifat')" class="cat-btn px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition" data-cat="Sifat">Sifat (صفة)</button>
+                <button onclick="setCategory('Harf')" class="cat-btn px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition" data-cat="Harf">Harf (حرف)</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-8">
+        <!-- Info Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+            <p class="text-sm text-slate-600">
+                Menampilkan <span id="resultCount" class="font-bold text-umsida-700">0</span> entri kosakata
+            </p>
+            <div class="text-xs text-slate-500">
+                💡 Tips: Klik tombol salin untuk menyalin teks Arab dengan mudah.
+            </div>
+        </div>
+
+        <!-- Daftar Kartu Kosakata -->
+        <div id="dictionaryGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Kartu akan dirender otomatis oleh JavaScript -->
+        </div>
+
+        <!-- Pesan jika tidak ditemukan -->
+        <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <div class="text-5xl mb-3">🔍</div>
+            <h3 class="text-lg font-semibold text-slate-700">Kosakata tidak ditemukan</h3>
+            <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+                Coba gunakan kata kunci lain, kurangi huruf, atau tambahkan kata tersebut ke dalam database kamus.
+            </p>
+            <button onclick="openModal('tambahModal')" class="mt-4 px-4 py-2 rounded-xl bg-umsida-600 hover:bg-umsida-700 text-white text-sm font-medium transition">
+                + Tambah Kata Baru
+            </button>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 text-center py-6 px-4 text-xs mt-auto">
+        <p class="text-slate-200 font-medium mb-1">
+            Kamus Digital Arab-Indonesia & Indonesia-Arab
+        </p>
+        <p>
+            © 2026 Mahasiswa Program Studi Pendidikan Bahasa Arab, FPSI — Universitas Muhammadiyah Sidoarjo
+        </p>
+        <p class="mt-2 text-slate-500">
+            Siap di-hosting secara gratis melalui GitHub Pages (<code class="text-amber-400">username.github.io</code>)
+        </p>
+    </footer>
+
+    <!-- Toast Notification (Pengganti alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-xl text-sm flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <span id="toastIcon">✅</span>
+        <span id="toastMsg">Teks berhasil disalin!</span>
+    </div>
+
+    <!-- Modal Petunjuk Penggunaan -->
+    <div id="panduanModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between border-b pb-3 mb-4">
+                <h3 class="text-lg font-bold text-slate-800">📖 Petunjuk Penggunaan & Singkatan</h3>
+                <button onclick="closeModal('panduanModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+            </div>
+            <div class="space-y-3 text-sm text-slate-600 leading-relaxed">
+                <p><strong>1. Pencarian Fleksibel:</strong> Anda dapat mengetik kata bahasa Arab <em>tanpa harakat</em> (contoh: ketik <code class="bg-slate-100 px-1.5 py-0.5 rounded">مدرسة</code>) maupun kata dalam bahasa Indonesia.</p>
+                <p><strong>2. Daftar Singkatan:</strong></p>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li><strong>ج (Jamak):</strong> Bentuk plural dari kata benda (Isim).</li>
+                    <li><strong>م (Muannats):</strong> Bentuk perempuan untuk kata sifat.</li>
+                    <li><strong>Akar Kata (Jadzr):</strong> Tiga huruf asal kata dalam kajian <em>Shorof</em>.</li>
+                </ul>
+                <p><strong>3. Menambah Data:</strong> Fitur <em>"+ Tambah Kata"</em> memungkinkan Anda menambah kosakata langsung di browser (tersimpan sementara di <em>LocalStorage</em> perangkat Anda). Untuk menambah secara permanen ke website GitHub Pages, cukup tambahkan data pada variabel <code class="bg-slate-100 px-1.5 py-0.5 rounded">defaultDictionary</code> di dalam file <code class="bg-slate-100 px-1.5 py-0.5 rounded">index.html</code>.</p>
+            </div>
+            <div class="mt-6 text-right">
+                <button onclick="closeModal('panduanModal')" class="px-5 py-2 rounded-xl bg-umsida-600 text-white text-sm font-medium hover:bg-umsida-700 transition">Mengerti</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tambah Kosakata -->
+    <div id="tambahModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-3 mb-4">
+                <h3 class="text-lg font-bold text-slate-800">+ Tambah Kosakata Baru</h3>
+                <button onclick="closeModal('tambahModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+            </div>
+            <form id="addWordForm" onsubmit="addNewWord(event)" class="space-y-4 text-sm">
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Kata Arab (dengan harakat) *</label>
+                    <input type="text" id="inputArabic" required dir="rtl" placeholder="مثال: كِتَابٌ" class="w-full px-3 py-2 border rounded-xl font-arabic text-xl focus:ring-2 focus:ring-umsida-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Akar Kata (Jadzr)</label>
+                        <input type="text" id="inputRoot" dir="rtl" placeholder="ك ت ب" class="w-full px-3 py-2 border rounded-xl font-arabic text-lg focus:ring-2 focus:ring-umsida-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Kelas Kata *</label>
+                        <select id="inputCategory" class="w-full px-3 py-2 border rounded-xl bg-white focus:ring-2 focus:ring-umsida-500 focus:outline-none">
+                            <option value="Isim">Isim (اسم)</option>
+                            <option value="Fi'il">Fi'il (فعل)</option>
+                            <option value="Sifat">Sifat (صفة)</option>
+                            <option value="Harf">Harf (حرف)</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Bentuk Lain (Jamak / Mudhari' / Mashdar)</label>
+                    <input type="text" id="inputForms" dir="rtl" placeholder="ج: كُتُبٌ" class="w-full px-3 py-2 border rounded-xl font-arabic text-lg focus:ring-2 focus:ring-umsida-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Arti Bahasa Indonesia *</label>
+                    <input type="text" id="inputMeaning" required placeholder="Buku; kitab" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-umsida-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Contoh Kalimat (Opsional)</label>
+                    <input type="text" id="inputExample" dir="rtl" placeholder="هٰذَا كِتَابٌ مُفِيْدٌ" class="w-full px-3 py-2 border rounded-xl font-arabic text-lg focus:ring-2 focus:ring-umsida-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Arti Contoh Kalimat</label>
+                    <input type="text" id="inputExampleMeaning" placeholder="Ini adalah buku yang bermanfaat" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-umsida-500 focus:outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('tambahModal')" class="px-4 py-2 rounded-xl border hover:bg-slate-50 transition">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-umsida-600 text-white font-medium hover:bg-umsida-700 transition">Simpan ke Kamus</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * DATABASE KOSAKATA AWAL
+         * Anda bisa menambah ribuan kata langsung di dalam array ini sebelum mengunggahnya ke GitHub.
+         */
+        const defaultDictionary = [
+            {
+                arabic: "كَتَبَ",
+                root: "ك ت ب",
+                forms: "يَكْتُبُ - كِتَابَةً",
+                category: "Fi'il",
+                meaning: "Menulis",
+                example: "كَتَبَ الطَّالِبُ الدَّرْسَ فِي الدَّفْتَرِ",
+                exampleMeaning: "Mahasiswa itu menulis pelajaran di buku catatan."
+            },
+            {
+                arabic: "مَدْرَسَةٌ",
+                root: "د ر س",
+                forms: "ج: مَدَارِسُ",
+                category: "Isim",
+                meaning: "Sekolah; madrasah",
+                example: "ذَهَبْتُ إِلَى الْمَدْرَسَةِ صَبَاحًا",
+                exampleMeaning: "Saya pergi ke sekolah pada pagi hari."
+            },
+            {
+                arabic: "جَامِعَةٌ",
+                root: "ج م ع",
+                forms: "ج: جَامِعَاتٌ",
+                category: "Isim",
+                meaning: "Universitas; perguruan tinggi",
+                example: "أَدْرُسُ فِي جَامِعَةِ مُحَمَّدِيَّة سِيْدُوأَرْجُو",
+                exampleMeaning: "Saya kuliah di Universitas Muhammadiyah Sidoarjo."
+            },
+            {
+                arabic: "قَرَأَ",
+                root: "ق ر أ",
+                forms: "يَقْرَأُ - قِرَاءَةً",
+                category: "Fi'il",
+                meaning: "Membaca",
+                example: "قَرَأَ الأُسْتَاذُ الْكِتَابَ الْجَدِيْدَ",
+                exampleMeaning: "Dosen itu membaca buku yang baru."
+            },
+            {
+                arabic: "جَمِيْلٌ",
+                root: "ج م ل",
+                forms: "م: جَمِيْلَةٌ",
+                category: "Sifat",
+                meaning: "Indah; bagus; tampan",
+                example: "هٰذَا الْمَسْجِدُ جَمِيْلٌ جِدًّا",
+                exampleMeaning: "Masjid ini sangat indah."
+            },
+            {
+                arabic: "طَالِبٌ",
+                root: "ط ل ب",
+                forms: "ج: طُلَّابٌ | م: طَالِبَةٌ",
+                category: "Isim",
+                meaning: "Mahasiswa; pelajar; murid",
+                example: "الطَّالِبُ الْمُجْتَهِدُ يَنْجَحُ فِي الْاِمْتِحَانِ",
+                exampleMeaning: "Mahasiswa yang rajin akan lulus dalam ujian."
+            },
+            {
+                arabic: "تَعَلَّمَ",
+                root: "ع ل م",
+                forms: "يَتَعَلَّمُ - تَعَلُّمًا",
+                category: "Fi'il",
+                meaning: "Belajar; mempelajari",
+                example: "نَتَعَلَّمُ اللُّغَةَ الْعَرَبِيَّةَ بِفَرَحٍ",
+                exampleMeaning: "Kami belajar bahasa Arab dengan gembira."
+            },
+            {
+                arabic: "إِلَى",
+                root: "-",
+                forms: "حَرْفُ جَرٍّ",
+                category: "Harf",
+                meaning: "Ke; kepada; menuju",
+                example: "رَجَعَ أَحْمَدُ إِلَى الْبَيْتِ",
+                exampleMeaning: "Ahmad pulang ke rumah."
+            },
+            {
+                arabic: "مُعْجَمٌ",
+                root: "ع ج م",
+                forms: "ج: مَعَاجِمُ",
+                category: "Isim",
+                meaning: "Kamus; leksikon",
+                example: "اِشْتَرَيْتُ مُعْجَمًا عَرَبِيًّا إِنْدُوْنِيْسِيًّا",
+                exampleMeaning: "Saya membeli kamus Arab-Indonesia."
+            },
+            {
+                arabic: "كَبِيْرٌ",
+                root: "ك ب ر",
+                forms: "م: كَبِيْرَةٌ | ج: كِبَارٌ",
+                category: "Sifat",
+                meaning: "Besar; agung",
+                example: "فِي الْجَامِعَةِ مَكْتَبَةٌ كَبِيْرَةٌ",
+                exampleMeaning: "Di universitas terdapat perpustakaan yang besar."
+            }
+        ];
+
+        // State Aplikasi
+        let dictionary = [];
+        let currentMode = 'all'; // 'all', 'ar-id', 'id-ar'
+        let currentCategory = 'semua';
+
+        // Fungsi menghapus harakat Arab agar pencarian lebih mudah
+        function stripHarakat(text) {
+            if (!text) return "";
+            return text
+                .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
+                .replace(/[أإآ]/g, "ا")
+                .replace(/ة/g, "ه")
+                .replace(/ى/g, "ي")
+                .toLowerCase();
+        }
+
+        // Memuat data dari LocalStorage + defaultDictionary
+        function loadDictionary() {
+            const saved = localStorage.getItem('pba_umsida_custom_words');
+            if (saved) {
+                try {
+                    const customWords = JSON.parse(saved);
+                    dictionary = [...customWords, ...defaultDictionary];
+                } catch (e) {
+                    dictionary = [...defaultDictionary];
+                }
+            } else {
+                dictionary = [...defaultDictionary];
+            }
+            filterDictionary();
+        }
+
+        // Mengubah arah pencarian
+        function setMode(mode) {
+            currentMode = mode;
+            const buttons = {
+                'all': document.getElementById('modeAll'),
+                'ar-id': document.getElementById('modeArId'),
+                'id-ar': document.getElementById('modeIdAr')
+            };
+
+            Object.keys(buttons).forEach(key => {
+                if (key === mode) {
+                    buttons[key].className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition bg-white text-umsida-800 shadow";
+                } else {
+                    buttons[key].className = "px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition text-blue-100 hover:text-white";
+                }
+            });
+
+            const input = document.getElementById('searchInput');
+            if (mode === 'ar-id') {
+                input.placeholder = "Ketik kata Bahasa Arab (mis: مدرسة atau كتب)...";
+                input.dir = "rtl";
+            } else if (mode === 'id-ar') {
+                input.placeholder = "Ketik kata Bahasa Indonesia (mis: sekolah)...";
+                input.dir = "ltr";
+            } else {
+                input.placeholder = "Ketik kata Arab (mis: كتب / مدرسة) atau Indonesia (mis: sekolah)...";
+                input.dir = "ltr";
+            }
+            filterDictionary();
+        }
+
+        // Mengubah filter kelas kata
+        function setCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = "cat-btn px-3 py-1.5 rounded-full bg-amber-400 text-slate-900 font-semibold transition";
+                } else {
+                    btn.className = "cat-btn px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition";
+                }
+            });
+            filterDictionary();
+        }
+
+        // Membersihkan pencarian
+        function clearSearch() {
+            const input = document.getElementById('searchInput');
+            input.value = '';
+            document.getElementById('clearBtn').classList.add('hidden');
+            filterDictionary();
+            input.focus();
+        }
+
+        // Menyaring dan merender daftar kamus
+        function filterDictionary() {
+            const rawQuery = document.getElementById('searchInput').value.trim();
+            const clearBtn = document.getElementById('clearBtn');
+            clearBtn.classList.toggle('hidden', rawQuery.length === 0);
+
+            const normalizedQuery = stripHarakat(rawQuery);
+
+            const filtered = dictionary.filter(item => {
+                // Filter kategori
+                if (currentCategory !== 'semua' && item.category !== currentCategory) {
+                    return false;
+                }
+                // Jika pencarian kosong, tampilkan semua sesuai kategori
+                if (!normalizedQuery) return true;
+
+                const arabicMatch = stripHarakat(item.arabic).includes(normalizedQuery) ||
+                                    stripHarakat(item.root).includes(normalizedQuery) ||
+                                    stripHarakat(item.forms).includes(normalizedQuery);
+                const indoMatch = item.meaning.toLowerCase().includes(rawQuery.toLowerCase());
+
+                if (currentMode === 'ar-id') return arabicMatch;
+                if (currentMode === 'id-ar') return indoMatch;
+                return arabicMatch || indoMatch;
+            });
+
+            renderCards(filtered);
+        }
+
+        // Merender kartu hasil ke layar
+        function renderCards(items) {
+            const grid = document.getElementById('dictionaryGrid');
+            const emptyState = document.getElementById('emptyState');
+            const countEl = document.getElementById('resultCount');
+
+            countEl.textContent = items.length;
+            grid.innerHTML = '';
+
+            if (items.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            items.forEach((item, index) => {
+                const badgeColor = {
+                    "Isim": "bg-emerald-100 text-emerald-800 border-emerald-200",
+                    "Fi'il": "bg-blue-100 text-blue-800 border-blue-200",
+                    "Sifat": "bg-purple-100 text-purple-800 border-purple-200",
+                    "Harf": "bg-amber-100 text-amber-800 border-amber-200"
+                }[item.category] || "bg-slate-100 text-slate-700";
+
+                const card = document.createElement('article');
+                card.className = "bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-all animate-fade-in flex flex-col justify-between";
+                card.style.animationDelay = `${Math.min(index * 0.03, 0.3)}s`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-2">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeColor}">
+                                ${item.category}
+                            </span>
+                            <button onclick="copyText('${item.arabic.replace(/'/g, "\\'")}')" title="Salin kata Arab" class="text-slate-400 hover:text-umsida-600 p-1 rounded-lg hover:bg-slate-100 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Kata Utama Arab -->
+                        <div class="flex items-baseline justify-between gap-4 border-b border-dashed border-slate-200 pb-3 mb-3">
+                            <div class="text-left">
+                                <h3 class="text-lg font-bold text-slate-800">${item.meaning}</h3>
+                                ${item.root && item.root !== '-' ? `<p class="text-xs text-slate-500 mt-0.5">Akar kata: <span class="font-arabic text-sm font-bold text-slate-700">${item.root}</span></p>` : ''}
+                            </div>
+                            <div class="text-right shrink-0">
+                                <p class="text-3xl font-arabic font-bold text-umsida-700 leading-none" dir="rtl">${item.arabic}</p>
+                                ${item.forms ? `<p class="text-sm font-arabic text-slate-500 mt-1" dir="rtl">${item.forms}</p>` : ''}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contoh Kalimat -->
+                    ${item.example ? `
+                    <div class="bg-slate-50 rounded-xl p-3 mt-1">
+                        <p class="font-arabic text-right text-lg text-slate-800 leading-relaxed" dir="rtl">${item.example}</p>
+                        ${item.exampleMeaning ? `<p class="text-xs text-slate-500 mt-1 italic">${item.exampleMeaning}</p>` : ''}
+                    </div>
+                    ` : ''}
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        // Menambah kata baru via modal
+        function addNewWord(e) {
+            e.preventDefault();
+            const newWord = {
+                arabic: document.getElementById('inputArabic').value.trim(),
+                root: document.getElementById('inputRoot').value.trim() || '-',
+                category: document.getElementById('inputCategory').value,
+                forms: document.getElementById('inputForms').value.trim(),
+                meaning: document.getElementById('inputMeaning').value.trim(),
+                example: document.getElementById('inputExample').value.trim(),
+                exampleMeaning: document.getElementById('inputExampleMeaning').value.trim()
+            };
+
+            // Simpan ke LocalStorage
+            const saved = JSON.parse(localStorage.getItem('pba_umsida_custom_words') || '[]');
+            saved.unshift(newWord);
+            localStorage.setItem('pba_umsida_custom_words', JSON.stringify(saved));
+
+            dictionary.unshift(newWord);
+            document.getElementById('addWordForm').reset();
+            closeModal('tambahModal');
+            filterDictionary();
+            showToast('Kosakata baru berhasil ditambahkan!');
+        }
+
+        // Fitur salin teks (aman di iframe)
+        function copyText(text) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(`"${text}" berhasil disalin!`);
+        }
+
+        // Modal controls
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // Toast notification
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // Jalankan saat halaman dimuat
+        window.onload = loadDictionary;
+    </script>
+</body>
+</html>
